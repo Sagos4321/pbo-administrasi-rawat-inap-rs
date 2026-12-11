@@ -1,6 +1,5 @@
 package model;
 
-//Kelas abstrak induk untuk semua orang di sistem (abstraction + inheritance)
 public abstract class Orang {
     private int id;
     private String nama;
@@ -21,7 +20,6 @@ public abstract class Orang {
     public String getNoHp() { return noHp; }
     public void setNoHp(String noHp) { this.noHp = noHp; }
 
-    // Setiap turunan menentukan perannya sendiri (polymorphism)
     public abstract String getPeran();
 
     @Override

@@ -15,7 +15,7 @@ public class Main {
 
     private static void mulai() {
         aturTampilan();
-        // Sementara langsung uji koneksi tanpa ProsesBackground
+
         try (Connection c = Database.getConnection()) {
             c.isValid(3);
             new Dashboard().setVisible(true);
@@ -37,7 +37,7 @@ public class Main {
                 }
             }
         } catch (Exception e) {
-            // gunakan tampilan bawaan
+
         }
     }
 }

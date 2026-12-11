@@ -5,7 +5,7 @@ public abstract class Ruangan {
     private String nomorRuangan;
     private String jenis;
     private double tarifPerHari;
-    private String status; // "Kosong", "Terisi", "Perbaikan"
+    private String status;
     private String keterangan;
 
     public Ruangan(int id, String nomorRuangan, String jenis, double tarifPerHari, String status, String keterangan) {
