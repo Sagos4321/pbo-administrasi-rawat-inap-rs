@@ -67,6 +67,7 @@ public class Dashboard extends JFrame {
 
         JButton btnBeranda = new JButton("Beranda");
         JButton btnPasien = new JButton("Data Pasien");
+        JButton btnRuangan = new JButton("Data Ruangan");
         JButton btnDokter = new JButton("Data Dokter");
         // JButton btnObat = new JButton("Data Obat");
         JButton btnRiwayat = new JButton("Riwayat Pasien");
@@ -74,6 +75,7 @@ public class Dashboard extends JFrame {
 
         menu.add(btnBeranda);
         menu.add(btnPasien);
+        menu.add(btnRuangan);
         menu.add(btnDokter);
         // menu.add(btnObat);
         menu.add(btnRiwayat);
@@ -94,6 +96,8 @@ public class Dashboard extends JFrame {
         btnBeranda.addActionListener(e -> tampilkanBeranda());
 
         btnPasien.addActionListener(e -> tampilkanPasien());
+
+        btnRuangan.addActionListener(e -> tampilkanPanel(new DataRuangan()));
 
         btnDokter.addActionListener(e -> tampilkanPanel(new DataDokter()));
 
