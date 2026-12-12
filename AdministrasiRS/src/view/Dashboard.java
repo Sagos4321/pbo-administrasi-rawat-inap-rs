@@ -67,10 +67,16 @@ public class Dashboard extends JFrame {
 
         JButton btnBeranda = new JButton("Beranda");
         JButton btnPasien = new JButton("Data Pasien");
+        JButton btnDokter = new JButton("Data Dokter");
+        // JButton btnObat = new JButton("Data Obat");
+        JButton btnRiwayat = new JButton("Riwayat Pasien");
         JButton btnKeluar = new JButton("Keluar");
 
         menu.add(btnBeranda);
         menu.add(btnPasien);
+        menu.add(btnDokter);
+        // menu.add(btnObat);
+        menu.add(btnRiwayat);
         menu.add(btnKeluar);
 
         JPanel panelKiri = new JPanel(new BorderLayout());
@@ -88,6 +94,10 @@ public class Dashboard extends JFrame {
         btnBeranda.addActionListener(e -> tampilkanBeranda());
 
         btnPasien.addActionListener(e -> tampilkanPasien());
+
+        btnDokter.addActionListener(e -> tampilkanPanel(new DataDokter()));
+
+        btnRiwayat.addActionListener(e -> tampilkanPanel(new RiwayatPasienView()));
 
         btnKeluar.addActionListener(e -> {
             int pilihan = javax.swing.JOptionPane.showConfirmDialog(
@@ -254,6 +264,15 @@ public class Dashboard extends JFrame {
         DataPasien halamanPasien = new DataPasien();
 
         panelUtama.add(halamanPasien, BorderLayout.CENTER);
+
+        panelUtama.revalidate();
+        panelUtama.repaint();
+    }
+    private void tampilkanPanel(JPanel halaman) {
+
+        panelUtama.removeAll();
+
+        panelUtama.add(halaman, BorderLayout.CENTER);
 
         panelUtama.revalidate();
         panelUtama.repaint();

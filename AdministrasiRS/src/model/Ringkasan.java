@@ -1,6 +1,5 @@
 package model;
 
-//Angka-angka ringkasan untuk halaman Beranda di Dashboard
 public class Ringkasan {
     private final int totalPasien;
     private final int pasienDirawat;
