@@ -253,7 +253,7 @@ public class DataPasien extends JPanel {
             if (pilihan == 0) {
                 if (controller.hapus(id)) {
                     JOptionPane.showMessageDialog(
-                            this, "Pembayaran dikonfirmasi. Pasien boleh pulang dan datanya telah dihapus."
+                            this, "Pembayaran dikonfirmasi. Pasien boleh pulang dan datanya telah masuk ke Riwayat Pasien."
                     );
                     refresh();
                 } else {

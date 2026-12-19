@@ -6,7 +6,12 @@ import java.time.LocalDate;
 public class RiwayatRawatInap {
     private int id;
     private int idPasien;
+    private String nik;
     private String namaPasien;
+    private String jenisKelamin;
+    private LocalDate tanggalLahir;
+    private String noHp;
+    private String alamat;
     private int idRuangan;
     private String nomorRuangan;
     private Integer idDokter;
@@ -26,6 +31,21 @@ public class RiwayatRawatInap {
 
     public String getNamaPasien() { return namaPasien; }
     public void setNamaPasien(String namaPasien) { this.namaPasien = namaPasien; }
+
+    public String getNik() { return nik; }
+    public void setNik(String nik) { this.nik = nik; }
+
+    public String getJenisKelamin() { return jenisKelamin; }
+    public void setJenisKelamin(String jenisKelamin) { this.jenisKelamin = jenisKelamin; }
+
+    public LocalDate getTanggalLahir() { return tanggalLahir; }
+    public void setTanggalLahir(LocalDate tanggalLahir) { this.tanggalLahir = tanggalLahir; }
+
+    public String getNoHp() { return noHp; }
+    public void setNoHp(String noHp) { this.noHp = noHp; }
+
+    public String getAlamat() { return alamat; }
+    public void setAlamat(String alamat) { this.alamat = alamat; }
 
     public int getIdRuangan() { return idRuangan; }
     public void setIdRuangan(int idRuangan) { this.idRuangan = idRuangan; }

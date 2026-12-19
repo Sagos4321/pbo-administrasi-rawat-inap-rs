@@ -27,23 +27,51 @@ public class PasienController {
             + " ORDER BY rw.id DESC LIMIT 1) AS nomor_ruangan "
             + "FROM pasien p ";
 
+    private static final String FILTER_PASIEN_AKTIF =
+            "(EXISTS (SELECT 1 FROM riwayat_rawat_inap rw WHERE rw.id_pasien = p.id AND rw.status = 'Dirawat') "
+            + "OR NOT EXISTS (SELECT 1 FROM riwayat_rawat_inap rw WHERE rw.id_pasien = p.id)) ";
+
     // Menambahkan pasien baru sekaligus mencatat tanggal masuk & ruangan awal (default IGD)
     public boolean tambahPasienMasuk(Pasien p, Ruangan ruangan, LocalDate tanggalMasuk) {
         try {
             return Database.dalamTransaksi(c -> {
-                String sqlPasien = "INSERT INTO pasien "
-                        + "(nama, nik, no_hp, alamat, jenis_kelamin, tanggal_lahir) "
-                        + "VALUES (?, ?, ?, ?, ?, ?)";
-
-                int idPasien;
-                try (PreparedStatement ps = c.prepareStatement(sqlPasien, Statement.RETURN_GENERATED_KEYS)) {
-                    isiParameter(ps, p);
-                    ps.executeUpdate();
-                    try (ResultSet keys = ps.getGeneratedKeys()) {
-                        if (!keys.next()) {
-                            return false;
+                Integer idPasien = null;
+                String sqlCekNik = "SELECT p.id, "
+                        + "EXISTS (SELECT 1 FROM riwayat_rawat_inap rw WHERE rw.id_pasien = p.id AND rw.status = 'Dirawat') AS aktif "
+                        + "FROM pasien p WHERE p.nik = ?";
+                try (PreparedStatement ps = c.prepareStatement(sqlCekNik)) {
+                    ps.setString(1, p.getNik());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            if (rs.getBoolean("aktif")) {
+                                throw new IllegalStateException("NIK " + p.getNik() + " masih sedang dirawat.");
+                            }
+                            idPasien = rs.getInt("id");
                         }
-                        idPasien = keys.getInt(1);
+                    }
+                }
+
+                if (idPasien != null) {
+                    String sqlUpdate = "UPDATE pasien SET nama=?, nik=?, no_hp=?, alamat=?, "
+                            + "jenis_kelamin=?, tanggal_lahir=? WHERE id=?";
+                    try (PreparedStatement ps = c.prepareStatement(sqlUpdate)) {
+                        isiParameter(ps, p);
+                        ps.setInt(7, idPasien);
+                        ps.executeUpdate();
+                    }
+                } else {
+                    String sqlPasien = "INSERT INTO pasien "
+                            + "(nama, nik, no_hp, alamat, jenis_kelamin, tanggal_lahir) "
+                            + "VALUES (?, ?, ?, ?, ?, ?)";
+                    try (PreparedStatement ps = c.prepareStatement(sqlPasien, Statement.RETURN_GENERATED_KEYS)) {
+                        isiParameter(ps, p);
+                        ps.executeUpdate();
+                        try (ResultSet keys = ps.getGeneratedKeys()) {
+                            if (!keys.next()) {
+                                return false;
+                            }
+                            idPasien = keys.getInt(1);
+                        }
                     }
                 }
 
@@ -181,7 +209,7 @@ public class PasienController {
     public String getRincianTagihan(int id) {
         String sql = "SELECT p.nama, rm.nomor_ruangan, rm.jenis, rw.tanggal_masuk, rw.tarif_per_hari "
                 + "FROM pasien p "
-                + "LEFT JOIN riwayat_rawat_inap rw ON rw.id_pasien = p.id "
+                + "LEFT JOIN riwayat_rawat_inap rw ON rw.id_pasien = p.id AND rw.status = 'Dirawat' "
                 + "LEFT JOIN ruangan rm ON rw.id_ruangan = rm.id "
                 + "WHERE p.id=? ORDER BY rw.id DESC LIMIT 1";
 
@@ -222,7 +250,7 @@ public class PasienController {
         return "Data pasien tidak ditemukan.";
     }
 
-    // Menghapus data pasien beserta riwayatnya setelah pembayaran dikonfirmasi
+    // Memindahkan pasien yang sudah membayar ke Riwayat Pasien (status Pulang) & mengosongkan ranjang
     public boolean hapus(int id) {
         try {
             return Database.dalamTransaksi(c -> {
@@ -234,35 +262,40 @@ public class PasienController {
                     ps.executeUpdate();
                 }
 
-                // 2. Hapus riwayat rawat inap milik pasien ini
-                try (PreparedStatement ps = c.prepareStatement("DELETE FROM riwayat_rawat_inap WHERE id_pasien=?")) {
+                // 2. Ubah status riwayat menjadi Pulang dan catat tanggal keluar hari ini
+                String sqlPulang = "UPDATE riwayat_rawat_inap "
+                        + "SET status='Pulang', tanggal_keluar=GREATEST(CURDATE(), tanggal_masuk) "
+                        + "WHERE id_pasien=? AND status='Dirawat'";
+                try (PreparedStatement ps = c.prepareStatement(sqlPulang)) {
                     ps.setInt(1, id);
-                    ps.executeUpdate();
+                    if (ps.executeUpdate() > 0) {
+                        return true;
+                    }
                 }
 
-                // 3. Hapus data pasien
+                // 3. Jika pasien lama belum pernah masuk ruangan sama sekali, hapus dari tabel pasien
                 try (PreparedStatement ps = c.prepareStatement("DELETE FROM pasien WHERE id=?")) {
                     ps.setInt(1, id);
                     return ps.executeUpdate() > 0;
                 }
             });
         } catch (SQLException e) {
-            throw new RuntimeException("Gagal menghapus pasien: " + e.getMessage(), e);
+            throw new RuntimeException("Gagal memproses kepulangan pasien: " + e.getMessage(), e);
         }
     }
 
-    // Menampilkan seluruh data pasien
+    // Menampilkan seluruh data pasien yang masih aktif dirawat
     public List<Pasien> getAll() {
         return query(
-            SELECT_PASIEN + "ORDER BY p.nama", null
+            SELECT_PASIEN + "WHERE " + FILTER_PASIEN_AKTIF + "ORDER BY p.nama", null
         );
     }
 
-    // Mencari pasien berdasarkan nama atau NIK
+    // Mencari pasien aktif berdasarkan nama atau NIK
     public List<Pasien> cari(String keyword) {
         return query(
             SELECT_PASIEN
-            + "WHERE p.nama LIKE ? OR p.nik LIKE ? ORDER BY p.nama",
+            + "WHERE " + FILTER_PASIEN_AKTIF + "AND (p.nama LIKE ? OR p.nik LIKE ?) ORDER BY p.nama",
             keyword
         );
     }
