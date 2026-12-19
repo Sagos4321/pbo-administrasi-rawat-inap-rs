@@ -29,8 +29,8 @@ public class DataPasien extends JPanel {
     private final DefaultTableModel model =
             new DefaultTableModel(
                     new String[]{
-                        "ID", "NIK", "Nama", "Jenis Kelamin",
-                        "Tanggal Lahir", "No. HP", "Alamat"
+                        "ID", "NIK", "Nama", "Ruangan", "No. HP", "Alamat", "Jenis Kelamin",
+                        "Tanggal Lahir"
                     }, 0
             ) {
                 @Override
@@ -87,14 +87,16 @@ public class DataPasien extends JPanel {
         // Tabel data pasien
         tabel.setRowHeight(25);
         tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        tabel.getTableHeader().setReorderingAllowed(false);
 
         tabel.getColumnModel().getColumn(0).setPreferredWidth(40);
         tabel.getColumnModel().getColumn(1).setPreferredWidth(130);
         tabel.getColumnModel().getColumn(2).setPreferredWidth(150);
-        tabel.getColumnModel().getColumn(3).setPreferredWidth(110);
+        tabel.getColumnModel().getColumn(3).setPreferredWidth(100);
         tabel.getColumnModel().getColumn(4).setPreferredWidth(110);
         tabel.getColumnModel().getColumn(5).setPreferredWidth(110);
-        tabel.getColumnModel().getColumn(6).setPreferredWidth(200);
+        tabel.getColumnModel().getColumn(6).setPreferredWidth(110);
+        tabel.getColumnModel().getColumn(7).setPreferredWidth(200);
 
         add(new JScrollPane(tabel), BorderLayout.CENTER);
 
@@ -157,10 +159,11 @@ public class DataPasien extends JPanel {
                 p.getId(),
                 p.getNik(),
                 p.getNama(),
-                jenisKelamin,
-                tanggalLahir,
+                p.getRuangan() != null ? p.getRuangan() : "-",
                 p.getNoHp(),
-                p.getAlamat()
+                p.getAlamat(),
+                jenisKelamin,
+                tanggalLahir
             });
         }
     }

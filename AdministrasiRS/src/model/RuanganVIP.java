@@ -10,6 +10,11 @@ public class RuanganVIP extends Ruangan {
     }
 
     @Override
+    public int getKapasitas() {
+        return 1;
+    }
+
+    @Override
     public String getFasilitas() {
         return "1 Bed Pasien Elektrik, AC, TV, Kulkas, Sofa Keluarga, Kamar Mandi Dalam";
     }

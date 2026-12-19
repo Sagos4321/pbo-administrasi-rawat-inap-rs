@@ -7,6 +7,7 @@ public class Pasien extends Orang {
     private String alamat;
     private String jenisKelamin; // "L" atau "P"
     private LocalDate tanggalLahir;
+    private String ruangan;
 
     public Pasien() { }
 
@@ -27,6 +28,8 @@ public class Pasien extends Orang {
     public void setJenisKelamin(String jenisKelamin) { this.jenisKelamin = jenisKelamin; }
     public LocalDate getTanggalLahir() { return tanggalLahir; }
     public void setTanggalLahir(LocalDate tanggalLahir) { this.tanggalLahir = tanggalLahir; }
+    public String getRuangan() { return ruangan; }
+    public void setRuangan(String ruangan) { this.ruangan = ruangan; }
 
     @Override
     public String getPeran() { return "Pasien"; }

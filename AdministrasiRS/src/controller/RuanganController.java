@@ -169,7 +169,6 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
             rs.getString("status"),
             rs.getString("keterangan")
         );
-        r.setKapasitas(rs.getInt("kapasitas"));
         r.setJumlahTerisi(rs.getInt("jumlah_terisi"));
         return r;
     }

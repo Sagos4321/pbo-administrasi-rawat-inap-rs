@@ -94,8 +94,8 @@ CREATE INDEX idx_riwayat_status ON riwayat_rawat_inap(status);
 INSERT IGNORE INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, kapasitas, status) VALUES
 ('IGD-01', 'IGD', 250000, 12, 'Kosong'),
 ('VIP-01', 'VIP', 1500000, 1, 'Kosong'),
-('K1-01', 'Kelas 1', 750000, 1, 'Kosong'),
-('K2-01', 'Kelas 2', 400000, 1, 'Kosong'),
-('K3-01', 'Kelas 3', 150000, 1, 'Kosong');
+('K1-01', 'Kelas 1', 750000, 2, 'Kosong'),
+('K2-01', 'Kelas 2', 400000, 4, 'Kosong'),
+('K3-01', 'Kelas 3', 150000, 6, 'Kosong');
 
 -- Selesai. Database: rs_rawat_inap

@@ -10,6 +10,11 @@ public class RuanganKelas1 extends Ruangan {
     }
 
     @Override
+    public int getKapasitas() {
+        return 2;
+    }
+
+    @Override
     public String getFasilitas() {
         return "1-2 Bed Pasien, AC, TV, Kursi Tunggu, Kamar Mandi Dalam";
     }

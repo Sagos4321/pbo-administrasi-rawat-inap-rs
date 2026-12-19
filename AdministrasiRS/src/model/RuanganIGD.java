@@ -2,11 +2,16 @@ package model;
 
 public class RuanganIGD extends Ruangan {
     public RuanganIGD(int id, String nomorRuangan, double tarifPerHari, String status, String keterangan) {
-        super(id, nomorRuangan, "IGD", tarifPerHari, 12, status, keterangan);
+        super(id, nomorRuangan, "IGD", tarifPerHari, status, keterangan);
     }
 
     public RuanganIGD(String nomorRuangan, double tarifPerHari, String status, String keterangan) {
-        this(0, nomorRuangan, tarifPerHari, status, keterangan);
+        super(nomorRuangan, "IGD", tarifPerHari, status, keterangan);
+    }
+
+    @Override
+    public int getKapasitas() {
+        return 12;
     }
 
     @Override

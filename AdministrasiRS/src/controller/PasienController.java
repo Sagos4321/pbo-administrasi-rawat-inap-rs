@@ -17,6 +17,14 @@ import util.Database;
 
 public class PasienController {
 
+    private static final String SELECT_PASIEN =
+            "SELECT p.*, "
+            + "(SELECT rm.nomor_ruangan FROM riwayat_rawat_inap rw "
+            + " JOIN ruangan rm ON rw.id_ruangan = rm.id "
+            + " WHERE rw.id_pasien = p.id AND rw.status = 'Dirawat' "
+            + " ORDER BY rw.id DESC LIMIT 1) AS nomor_ruangan "
+            + "FROM pasien p ";
+
     // Menambahkan data pasien
     public boolean tambah(Pasien p) {
         String sql = "INSERT INTO pasien "
@@ -166,24 +174,24 @@ public class PasienController {
     // Menampilkan seluruh data pasien
     public List<Pasien> getAll() {
         return query(
-            "SELECT * FROM pasien ORDER BY nama", null
+            SELECT_PASIEN + "ORDER BY p.nama", null
         );
     }
 
     // Mencari pasien berdasarkan nama atau NIK
     public List<Pasien> cari(String keyword) {
         return query(
-            "SELECT * FROM pasien "
-            + "WHERE nama LIKE ? OR nik LIKE ? ORDER BY nama",
+            SELECT_PASIEN
+            + "WHERE p.nama LIKE ? OR p.nik LIKE ? ORDER BY p.nama",
             keyword
         );
     }
 
     // Menampilkan pasien yang belum menjalani rawat inap
     public List<Pasien> getBelumDirawat() {
-        String sql = "SELECT * FROM pasien WHERE id NOT IN "
+        String sql = SELECT_PASIEN + "WHERE p.id NOT IN "
                    + "(SELECT id_pasien FROM riwayat_rawat_inap "
-                   + "WHERE status='Dirawat') ORDER BY nama";
+                   + "WHERE status='Dirawat') ORDER BY p.nama";
 
         return query(sql, null);
     }
@@ -216,6 +224,9 @@ public class PasienController {
                         rs.getString("jenis_kelamin"),
                         lahir != null ? lahir.toLocalDate() : null
                     );
+
+                    String nomorRuangan = rs.getString("nomor_ruangan");
+                    pasien.setRuangan(nomorRuangan != null ? nomorRuangan : "-");
 
                     hasil.add(pasien);
                 }
