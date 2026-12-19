@@ -7,6 +7,7 @@ import util.Tampilan;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
 import java.awt.*;
 import java.util.List;
 
@@ -54,7 +55,7 @@ public class DataRuangan extends JPanel {
         add(panelAtas, BorderLayout.NORTH);
 
         // === BAGIAN TENGAH: TABEL RUANGAN ===
-        String[] kolom = {"ID", "Nomor Ruangan", "Jenis", "Tarif / Hari", "Status", "Fasilitas", "Keterangan"};
+        String[] kolom = {"ID", "Nomor Ruangan", "Jenis", "Tarif / Hari", "Kapasitas", "Status", "Fasilitas", "Keterangan"};
         tableModel = new DefaultTableModel(kolom, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -65,14 +66,16 @@ public class DataRuangan extends JPanel {
         tabelRuangan = new JTable(tableModel);
         tabelRuangan.setRowHeight(28);
         tabelRuangan.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabelRuangan.getTableHeader().setReorderingAllowed(false);//biar kolom tabelnya tidak bisa di geser geser
         tabelRuangan.getColumnModel().getColumn(0).setMaxWidth(50);
-        tabelRuangan.getColumnModel().getColumn(1).setPreferredWidth(110);
-        tabelRuangan.getColumnModel().getColumn(2).setPreferredWidth(90);
-        tabelRuangan.getColumnModel().getColumn(3).setPreferredWidth(120);
-        tabelRuangan.getColumnModel().getColumn(4).setPreferredWidth(95);
-        tabelRuangan.getColumnModel().getColumn(5).setPreferredWidth(230);
+        tabelRuangan.getColumnModel().getColumn(1).setPreferredWidth(105);
+        tabelRuangan.getColumnModel().getColumn(2).setPreferredWidth(80);
+        tabelRuangan.getColumnModel().getColumn(3).setPreferredWidth(110);
+        tabelRuangan.getColumnModel().getColumn(4).setPreferredWidth(105);
+        tabelRuangan.getColumnModel().getColumn(5).setPreferredWidth(90);
+        tabelRuangan.getColumnModel().getColumn(6).setPreferredWidth(230);
 
-        tabelRuangan.getColumnModel().getColumn(4).setCellRenderer(new DefaultTableCellRenderer() {
+        tabelRuangan.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable table, Object value,
                                                            boolean isSelected, boolean hasFocus, int row, int column) {
@@ -91,6 +94,36 @@ public class DataRuangan extends JPanel {
                     }
                 }
                 return c;
+            }
+        });
+
+        tabelRuangan.getColumnModel().getColumn(6).setCellRenderer(new TableCellRenderer() {
+            private final JTextArea area = new JTextArea();
+
+            @Override
+            public Component getTableCellRendererComponent(JTable table, Object value,
+                                                           boolean isSelected, boolean hasFocus, int row, int column) {
+                area.setLineWrap(true);
+                area.setWrapStyleWord(true);
+                area.setOpaque(true);
+                area.setFont(table.getFont());
+                area.setText(value != null ? value.toString() : "");
+                area.setBorder(BorderFactory.createEmptyBorder(5, 6, 5, 6));
+
+                Color belang = UIManager.getColor("Table.alternateRowColor");
+                Color bg = isSelected ? table.getSelectionBackground()
+                        : (row % 2 != 0 && belang != null ? belang : table.getBackground());
+                Color fg = isSelected ? table.getSelectionForeground() : table.getForeground();
+                area.setBackground(new Color(bg.getRGB()));
+                area.setForeground(new Color(fg.getRGB()));
+
+                int lebar = table.getColumnModel().getColumn(column).getWidth();
+                area.setSize(lebar, Short.MAX_VALUE);
+                int tinggi = Math.max(28, area.getPreferredSize().height);
+                if (table.getRowHeight(row) != tinggi) {
+                    table.setRowHeight(row, tinggi);
+                }
+                return area;
             }
         });
 
@@ -179,6 +212,7 @@ public class DataRuangan extends JPanel {
                 r.getNomorRuangan(),
                 r.getJenis(),
                 Tampilan.rupiah(r.getTarifPerHari()),
+                r.getJumlahTerisi() + " / " + r.getKapasitas() + " Ranjang",
                 r.getStatus(),
                 r.getFasilitas(),
                 r.getKeterangan() != null ? r.getKeterangan() : "-"
@@ -230,7 +264,7 @@ public class DataRuangan extends JPanel {
 
         int id = (int) tableModel.getValueAt(baris, 0);
         String nomor = tableModel.getValueAt(baris, 1).toString();
-        String status = tableModel.getValueAt(baris, 4).toString();
+        String status = tableModel.getValueAt(baris, 5).toString();
 
         if ("Terisi".equalsIgnoreCase(status)) {
             Tampilan.peringatan(this, "Ruangan " + nomor + " sedang berstatus TERISI pasien dan tidak boleh dihapus!");

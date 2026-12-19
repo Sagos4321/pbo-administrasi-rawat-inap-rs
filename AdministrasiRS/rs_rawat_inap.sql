@@ -25,10 +25,14 @@ CREATE TABLE IF NOT EXISTS ruangan (
     nomor_ruangan VARCHAR(20) NOT NULL UNIQUE,
     jenis VARCHAR(20) NOT NULL,
     tarif_per_hari DECIMAL(12,2) NOT NULL DEFAULT 0,
+    kapasitas INT NOT NULL DEFAULT 1,
     status VARCHAR(20) NOT NULL DEFAULT 'Kosong',
     keterangan TEXT,
+    CHECK (kapasitas > 0),
     CHECK (status IN ('Kosong', 'Terisi', 'Perbaikan'))
 ) ENGINE=InnoDB;
+
+ALTER TABLE ruangan ADD COLUMN IF NOT EXISTS kapasitas INT NOT NULL DEFAULT 1 AFTER tarif_per_hari;
 
 -- 3. DATA DOKTER
 CREATE TABLE IF NOT EXISTS dokter (
@@ -87,10 +91,11 @@ CREATE INDEX idx_riwayat_ruangan ON riwayat_rawat_inap(id_ruangan);
 CREATE INDEX idx_riwayat_status ON riwayat_rawat_inap(status);
 
 -- Contoh data awal ruangan (opsional).
-INSERT IGNORE INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, status) VALUES
-('VIP-01', 'VIP', 1500000, 'Kosong'),
-('K1-01', 'Kelas1', 750000, 'Kosong'),
-('K2-01', 'Kelas2', 400000, 'Kosong'),
-('K3-01', 'Kelas3', 150000, 'Kosong');
+INSERT IGNORE INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, kapasitas, status) VALUES
+('IGD-01', 'IGD', 250000, 12, 'Kosong'),
+('VIP-01', 'VIP', 1500000, 1, 'Kosong'),
+('K1-01', 'Kelas 1', 750000, 1, 'Kosong'),
+('K2-01', 'Kelas 2', 400000, 1, 'Kosong'),
+('K3-01', 'Kelas 3', 150000, 1, 'Kosong');
 
 -- Selesai. Database: rs_rawat_inap

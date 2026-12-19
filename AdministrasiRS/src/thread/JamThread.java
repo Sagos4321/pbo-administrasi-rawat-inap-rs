@@ -9,7 +9,7 @@ import javax.swing.SwingUtilities;
 //Thread murni (Runnable) untuk jam real-time di Dashboard
 public class JamThread implements Runnable {
     private static final DateTimeFormatter FORMAT =
-            DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy HH:mm:ss", Locale.forLanguageTag("id-ID"));
+            DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy  |  HH:mm:ss", Locale.forLanguageTag("id-ID"));
 
     private final JLabel label;
     private volatile boolean berjalan = true;

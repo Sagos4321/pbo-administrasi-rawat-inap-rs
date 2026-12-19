@@ -53,7 +53,7 @@ public class FormRuangan extends JDialog {
         gbc.gridx = 0; gbc.gridy = 1;
         panelForm.add(new JLabel("Jenis Kelas *:"), gbc);
         gbc.gridx = 1;
-        cmbJenis = new JComboBox<>(new String[]{"VIP", "Kelas 1", "Kelas 2", "Kelas 3"});
+        cmbJenis = new JComboBox<>(new String[]{"IGD", "VIP", "Kelas 1", "Kelas 2", "Kelas 3"});
         panelForm.add(cmbJenis, gbc);
 
         // 3. Info Fasilitas (Polymorphism dari RuanganFactory)
@@ -115,6 +115,7 @@ public class FormRuangan extends JDialog {
 
         if (isiTarifDefault && jenis != null) {
             switch (jenis) {
+                case "IGD": txtTarif.setText("250000"); break;
                 case "VIP": txtTarif.setText("750000"); break;
                 case "Kelas 1": txtTarif.setText("500000"); break;
                 case "Kelas 2": txtTarif.setText("300000"); break;

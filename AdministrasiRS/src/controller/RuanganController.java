@@ -15,16 +15,22 @@ import java.util.List;
 
 public class RuanganController implements CrudOperation<Ruangan>, Searchable<Ruangan> {
 
+    private static final String SELECT_RUANGAN =
+            "SELECT id, nomor_ruangan, jenis, tarif_per_hari, kapasitas, status, keterangan, "
+            + "(SELECT COUNT(*) FROM riwayat_rawat_inap rw WHERE rw.id_ruangan = ruangan.id AND rw.status = 'Dirawat') AS jumlah_terisi "
+            + "FROM ruangan ";
+
     @Override
     public boolean tambah(Ruangan ruangan) {
-        String sql = "INSERT INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, status, keterangan) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, kapasitas, status, keterangan) VALUES (?, ?, ?, ?, ?, ?)";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ruangan.getNomorRuangan());
             ps.setString(2, ruangan.getJenis());
             ps.setDouble(3, ruangan.getTarifPerHari());
-            ps.setString(4, ruangan.getStatus());
-            ps.setString(5, ruangan.getKeterangan());
+            ps.setInt(4, ruangan.getKapasitas());
+            ps.setString(5, ruangan.getStatus());
+            ps.setString(6, ruangan.getKeterangan());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             if (e.getErrorCode() == 1062) {
@@ -36,15 +42,16 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
 
     @Override
     public boolean ubah(Ruangan ruangan) {
-        String sql = "UPDATE ruangan SET nomor_ruangan = ?, jenis = ?, tarif_per_hari = ?, status = ?, keterangan = ? WHERE id = ?";
+        String sql = "UPDATE ruangan SET nomor_ruangan = ?, jenis = ?, tarif_per_hari = ?, kapasitas = ?, status = ?, keterangan = ? WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, ruangan.getNomorRuangan());
             ps.setString(2, ruangan.getJenis());
             ps.setDouble(3, ruangan.getTarifPerHari());
-            ps.setString(4, ruangan.getStatus());
-            ps.setString(5, ruangan.getKeterangan());
-            ps.setInt(6, ruangan.getId());
+            ps.setInt(4, ruangan.getKapasitas());
+            ps.setString(5, ruangan.getStatus());
+            ps.setString(6, ruangan.getKeterangan());
+            ps.setInt(7, ruangan.getId());
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
             if (e.getErrorCode() == 1062) {
@@ -57,8 +64,8 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
     @Override
     public boolean hapus(int id) {
         Ruangan target = getById(id);
-        if (target != null && "Terisi".equalsIgnoreCase(target.getStatus())) {
-            throw new RuntimeException("Ruangan sedang berstatus TERISI dan tidak dapat dihapus.");
+        if (target != null && ("Terisi".equalsIgnoreCase(target.getStatus()) || target.getJumlahTerisi() > 0)) {
+            throw new RuntimeException("Ruangan masih ditempati pasien dan tidak dapat dihapus.");
         }
 
         String sql = "DELETE FROM ruangan WHERE id = ?";
@@ -77,7 +84,7 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
     @Override
     public List<Ruangan> getAll() {
         List<Ruangan> list = new ArrayList<>();
-        String sql = "SELECT id, nomor_ruangan, jenis, tarif_per_hari, status, keterangan FROM ruangan ORDER BY nomor_ruangan ASC";
+        String sql = SELECT_RUANGAN + "ORDER BY CASE WHEN UPPER(jenis) = 'IGD' THEN 0 ELSE 1 END, nomor_ruangan ASC";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
@@ -93,9 +100,9 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
     @Override
     public List<Ruangan> cari(String keyword) {
         List<Ruangan> list = new ArrayList<>();
-        String sql = "SELECT id, nomor_ruangan, jenis, tarif_per_hari, status, keterangan " +
-                     "FROM ruangan WHERE nomor_ruangan LIKE ? OR jenis LIKE ? OR keterangan LIKE ? " +
-                     "ORDER BY nomor_ruangan ASC";
+        String sql = SELECT_RUANGAN
+                     + "WHERE nomor_ruangan LIKE ? OR jenis LIKE ? OR keterangan LIKE ? "
+                     + "ORDER BY nomor_ruangan ASC";
         String pola = "%" + keyword.trim() + "%";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
@@ -118,8 +125,7 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
             return getAll();
         }
         List<Ruangan> list = new ArrayList<>();
-        String sql = "SELECT id, nomor_ruangan, jenis, tarif_per_hari, status, keterangan " +
-                     "FROM ruangan WHERE status = ? ORDER BY nomor_ruangan ASC";
+        String sql = SELECT_RUANGAN + "WHERE status = ? ORDER BY CASE WHEN UPPER(jenis) = 'IGD' THEN 0 ELSE 1 END, nomor_ruangan ASC";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, status);
@@ -139,7 +145,7 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
     }
 
     public Ruangan getById(int id) {
-        String sql = "SELECT id, nomor_ruangan, jenis, tarif_per_hari, status, keterangan FROM ruangan WHERE id = ?";
+        String sql = SELECT_RUANGAN + "WHERE id = ?";
         try (Connection conn = Database.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, id);
@@ -155,7 +161,7 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
     }
 
     private Ruangan mapRow(ResultSet rs) throws SQLException {
-        return RuanganFactory.buatRuangan(
+        Ruangan r = RuanganFactory.buatRuangan(
             rs.getInt("id"),
             rs.getString("nomor_ruangan"),
             rs.getString("jenis"),
@@ -163,5 +169,8 @@ public class RuanganController implements CrudOperation<Ruangan>, Searchable<Rua
             rs.getString("status"),
             rs.getString("keterangan")
         );
+        r.setKapasitas(rs.getInt("kapasitas"));
+        r.setJumlahTerisi(rs.getInt("jumlah_terisi"));
+        return r;
     }
 }

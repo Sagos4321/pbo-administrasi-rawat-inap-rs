@@ -9,6 +9,8 @@ public class RuanganFactory {
         }
 
         switch (jenis.trim().toUpperCase()) {
+            case "IGD":
+                return new RuanganIGD(id, nomorRuangan, tarifPerHari, status, keterangan);
             case "VIP":
                 return new RuanganVIP(id, nomorRuangan, tarifPerHari, status, keterangan);
             case "KELAS 1":

@@ -3,6 +3,7 @@ package view;
 
 import controller.DashboardController;
 import model.Ringkasan;
+import thread.JamThread;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -28,6 +29,7 @@ public class Dashboard extends JFrame {
     private final JLabel lblRuanganTerisi = new JLabel("0");
     private final JLabel lblDokter = new JLabel("0");
     private final JLabel lblObat = new JLabel("0");
+    private final JLabel lblTanggalWaktu = new JLabel();
 
     private JPanel panelUtama;
 
@@ -116,6 +118,10 @@ public class Dashboard extends JFrame {
             }
         });
 
+        lblTanggalWaktu.setFont(new Font("Arial", Font.BOLD, 14));
+        lblTanggalWaktu.setForeground(new Color(31, 78, 121));
+        JamThread.mulai(lblTanggalWaktu);
+
         tampilkanBeranda();
     }
 
@@ -133,7 +139,11 @@ public class Dashboard extends JFrame {
         JLabel judul = new JLabel("Dashboard Rumah Sakit");
         judul.setFont(new Font("Arial", Font.BOLD, 22));
 
-        halaman.add(judul, BorderLayout.NORTH);
+        JPanel panelJudul = new JPanel(new BorderLayout());
+        panelJudul.add(judul, BorderLayout.WEST);
+        panelJudul.add(lblTanggalWaktu, BorderLayout.EAST);
+
+        halaman.add(panelJudul, BorderLayout.NORTH);
 
         // Kartu ringkasan
         JPanel panelKartu = new JPanel(new GridLayout(2, 3, 15, 15));

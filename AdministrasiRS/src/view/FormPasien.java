@@ -2,13 +2,17 @@
 package view;
 
 import controller.PasienController;
+import controller.RuanganController;
 import model.Pasien;
+import model.Ruangan;
+import util.Tampilan;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -17,11 +21,13 @@ import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTextField;
 
 public class FormPasien extends JDialog {
 
     private final PasienController controller = new PasienController();
+    private final RuanganController ruanganController = new RuanganController();
 
     private final Pasien pasien;
     private final Runnable setelahSimpan;
@@ -34,6 +40,9 @@ public class FormPasien extends JDialog {
 
     private final JComboBox<String> cmbJenisKelamin =
             new JComboBox<>(new String[]{"Laki-laki", "Perempuan"});
+    private final JSpinner spnTanggalMasuk =
+            Tampilan.spinnerTanggal(LocalDate.now());
+    private final JComboBox<Ruangan> cmbRuangan = new JComboBox<>();
 
     public FormPasien(Window induk, Pasien pasien, Runnable setelahSimpan) {
 
@@ -43,7 +52,7 @@ public class FormPasien extends JDialog {
         this.pasien = pasien;
         this.setelahSimpan = setelahSimpan;
 
-        setSize(450, 420);
+        setSize(470, pasien == null ? 490 : 420);
         setLocationRelativeTo(induk);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
@@ -58,7 +67,7 @@ public class FormPasien extends JDialog {
     // Membuat tampilan form
     private void buatForm() {
 
-        JPanel panelForm = new JPanel(new GridLayout(6, 2, 10, 12));
+        JPanel panelForm = new JPanel(new GridLayout(pasien == null ? 8 : 6, 2, 10, 12));
 
         panelForm.setBorder(
                 BorderFactory.createEmptyBorder(20, 20, 10, 20)
@@ -82,6 +91,15 @@ public class FormPasien extends JDialog {
         panelForm.add(new JLabel("Alamat"));
         panelForm.add(txtAlamat);
 
+        if (pasien == null) {
+            muatRuanganDefaultIGD();
+            panelForm.add(new JLabel("Tanggal Masuk"));
+            panelForm.add(spnTanggalMasuk);
+
+            panelForm.add(new JLabel("Ruangan Awal"));
+            panelForm.add(cmbRuangan);
+        }
+
         add(panelForm, BorderLayout.CENTER);
 
         JPanel panelTombol = new JPanel();
@@ -96,6 +114,25 @@ public class FormPasien extends JDialog {
         panelTombol.add(btnBatal);
 
         add(panelTombol, BorderLayout.SOUTH);
+    }
+
+    // Memuat daftar ruangan kosong dan memilih IGD sebagai default
+    private void muatRuanganDefaultIGD() {
+        List<Ruangan> daftar = ruanganController.getRuanganKosong();
+        Ruangan defaultIgd = null;
+
+        for (Ruangan r : daftar) {
+            if (r.getJumlahTerisi() < r.getKapasitas()) {
+                cmbRuangan.addItem(r);
+                if (defaultIgd == null && "IGD".equalsIgnoreCase(r.getJenis())) {
+                    defaultIgd = r;
+                }
+            }
+        }
+
+        if (defaultIgd != null) {
+            cmbRuangan.setSelectedItem(defaultIgd);
+        }
     }
 
     // Mengisi form ketika mengubah data pasien
@@ -164,6 +201,13 @@ public class FormPasien extends JDialog {
             return false;
         }
 
+        if (pasien == null && cmbRuangan.getSelectedItem() == null) {
+            JOptionPane.showMessageDialog(
+                    this, "Tidak ada ruangan/ranjang kosong yang tersedia saat ini."
+            );
+            return false;
+        }
+
         return true;
     }
 
@@ -198,7 +242,9 @@ public class FormPasien extends JDialog {
             boolean berhasil;
 
             if (pasien == null) {
-                berhasil = controller.tambah(p);
+                Ruangan ruanganDipilih = (Ruangan) cmbRuangan.getSelectedItem();
+                LocalDate tanggalMasuk = Tampilan.ambilTanggal(spnTanggalMasuk);
+                berhasil = controller.tambahPasienMasuk(p, ruanganDipilih, tanggalMasuk);
             } else {
                 berhasil = controller.ubah(p);
             }

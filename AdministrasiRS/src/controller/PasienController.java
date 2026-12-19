@@ -6,10 +6,13 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 import model.Pasien;
+import model.Ruangan;
 import util.Database;
 
 public class PasienController {
@@ -37,6 +40,73 @@ public class PasienController {
             throw new RuntimeException(
                 "Gagal menambah pasien: " + e.getMessage(), e
             );
+        }
+    }
+
+    // Menambahkan pasien baru sekaligus mencatat tanggal masuk & ruangan awal (default IGD)
+    public boolean tambahPasienMasuk(Pasien p, Ruangan ruangan, LocalDate tanggalMasuk) {
+        try {
+            return Database.dalamTransaksi(c -> {
+                String sqlPasien = "INSERT INTO pasien "
+                        + "(nama, nik, no_hp, alamat, jenis_kelamin, tanggal_lahir) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)";
+
+                int idPasien;
+                try (PreparedStatement ps = c.prepareStatement(sqlPasien, Statement.RETURN_GENERATED_KEYS)) {
+                    isiParameter(ps, p);
+                    ps.executeUpdate();
+                    try (ResultSet keys = ps.getGeneratedKeys()) {
+                        if (!keys.next()) {
+                            return false;
+                        }
+                        idPasien = keys.getInt(1);
+                    }
+                }
+
+                if (ruangan != null) {
+                    int terisi = 0;
+                    String sqlCek = "SELECT COUNT(*) FROM riwayat_rawat_inap WHERE id_ruangan=? AND status='Dirawat'";
+                    try (PreparedStatement psCek = c.prepareStatement(sqlCek)) {
+                        psCek.setInt(1, ruangan.getId());
+                        try (ResultSet rs = psCek.executeQuery()) {
+                            if (rs.next()) {
+                                terisi = rs.getInt(1);
+                            }
+                        }
+                    }
+
+                    if (terisi >= ruangan.getKapasitas()) {
+                        throw new IllegalStateException("Kapasitas ruangan " + ruangan.getNomorRuangan() + " sudah penuh!");
+                    }
+
+                    String sqlRiwayat = "INSERT INTO riwayat_rawat_inap "
+                            + "(id_pasien, id_ruangan, tanggal_masuk, diagnosis, status, jenis_ruangan_snapshot, tarif_per_hari) "
+                            + "VALUES (?, ?, ?, ?, 'Dirawat', ?, ?)";
+                    try (PreparedStatement psRw = c.prepareStatement(sqlRiwayat)) {
+                        psRw.setInt(1, idPasien);
+                        psRw.setInt(2, ruangan.getId());
+                        psRw.setDate(3, Date.valueOf(tanggalMasuk));
+                        psRw.setString(4, "Penanganan Awal " + ruangan.getJenis());
+                        psRw.setString(5, ruangan.getJenis());
+                        psRw.setDouble(6, ruangan.getTarifPerHari());
+                        psRw.executeUpdate();
+                    }
+
+                    if (terisi + 1 >= ruangan.getKapasitas()) {
+                        try (PreparedStatement psUp = c.prepareStatement("UPDATE ruangan SET status='Terisi' WHERE id=?")) {
+                            psUp.setInt(1, ruangan.getId());
+                            psUp.executeUpdate();
+                        }
+                    }
+                }
+
+                return true;
+            });
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1062) {
+                throw new IllegalStateException("NIK " + p.getNik() + " sudah terdaftar.", e);
+            }
+            throw new RuntimeException("Gagal menambah pasien: " + e.getMessage(), e);
         }
     }
 
