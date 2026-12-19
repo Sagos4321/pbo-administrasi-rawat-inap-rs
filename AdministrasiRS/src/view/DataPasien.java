@@ -219,7 +219,7 @@ public class DataPasien extends JPanel {
         );
     }
 
-    // Menghapus pasien yang dipilih
+    // Menghapus pasien setelah memastikan tagihan kamar sudah dibayar
     private void hapusPasien() {
 
         int baris = tabel.getSelectedRow();
@@ -231,47 +231,45 @@ public class DataPasien extends JPanel {
             return;
         }
 
-        int pilihan = JOptionPane.showConfirmDialog(
-                this,
-                "Apakah kamu yakin ingin menghapus pasien ini?",
-                "Konfirmasi Hapus",
-                JOptionPane.YES_NO_OPTION
+        int id = Integer.parseInt(
+                model.getValueAt(baris, 0).toString()
         );
 
-        if (pilihan == JOptionPane.YES_OPTION) {
+        try {
+            String rincianTagihan = controller.getRincianTagihan(id);
+            Object[] tombol = {"Sudah Dibayar", "Batal"};
 
-            int id = Integer.parseInt(
-                    model.getValueAt(baris, 0).toString()
+            int pilihan = JOptionPane.showOptionDialog(
+                    this,
+                    rincianTagihan + "\n\nPastikan tagihan sudah dibayar sebelum pasien dipulangkan/dihapus.",
+                    "Konfirmasi Pembayaran & Pemulangan",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE,
+                    null,
+                    tombol,
+                    tombol[1]
             );
 
-            try {
-
-                boolean berhasil = controller.hapus(id);
-
-                if (berhasil) {
-
+            if (pilihan == 0) {
+                if (controller.hapus(id)) {
                     JOptionPane.showMessageDialog(
-                            this, "Data pasien berhasil dihapus."
+                            this, "Pembayaran dikonfirmasi. Pasien boleh pulang dan datanya telah dihapus."
                     );
-
                     refresh();
-
                 } else {
-
                     JOptionPane.showMessageDialog(
                             this, "Data pasien gagal dihapus."
                     );
                 }
-
-            } catch (Exception e) {
-
-                JOptionPane.showMessageDialog(
-                        this,
-                        e.getMessage(),
-                        "Kesalahan",
-                        JOptionPane.ERROR_MESSAGE
-                );
             }
+
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    e.getMessage(),
+                    "Kesalahan",
+                    JOptionPane.ERROR_MESSAGE
+            );
         }
     }
 }

@@ -8,12 +8,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 import model.Pasien;
 import model.Ruangan;
 import util.Database;
+import util.Tampilan;
 
 public class PasienController {
 
@@ -24,32 +26,6 @@ public class PasienController {
             + " WHERE rw.id_pasien = p.id AND rw.status = 'Dirawat' "
             + " ORDER BY rw.id DESC LIMIT 1) AS nomor_ruangan "
             + "FROM pasien p ";
-
-    // Menambahkan data pasien
-    public boolean tambah(Pasien p) {
-        String sql = "INSERT INTO pasien "
-                   + "(nama, nik, no_hp, alamat, jenis_kelamin, tanggal_lahir) "
-                   + "VALUES (?, ?, ?, ?, ?, ?)";
-
-        try (Connection c = Database.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
-
-            isiParameter(ps, p);
-
-            return ps.executeUpdate() > 0;
-
-        } catch (SQLException e) {
-            if (e.getErrorCode() == 1062) {
-                throw new IllegalStateException(
-                    "NIK " + p.getNik() + " sudah terdaftar.", e
-                );
-            }
-
-            throw new RuntimeException(
-                "Gagal menambah pasien: " + e.getMessage(), e
-            );
-        }
-    }
 
     // Menambahkan pasien baru sekaligus mencatat tanggal masuk & ruangan awal (default IGD)
     public boolean tambahPasienMasuk(Pasien p, Ruangan ruangan, LocalDate tanggalMasuk) {
@@ -72,39 +48,15 @@ public class PasienController {
                 }
 
                 if (ruangan != null) {
-                    int terisi = 0;
-                    String sqlCek = "SELECT COUNT(*) FROM riwayat_rawat_inap WHERE id_ruangan=? AND status='Dirawat'";
-                    try (PreparedStatement psCek = c.prepareStatement(sqlCek)) {
-                        psCek.setInt(1, ruangan.getId());
-                        try (ResultSet rs = psCek.executeQuery()) {
-                            if (rs.next()) {
-                                terisi = rs.getInt(1);
-                            }
-                        }
-                    }
-
+                    int terisi = hitungTerisi(c, ruangan.getId());
                     if (terisi >= ruangan.getKapasitas()) {
                         throw new IllegalStateException("Kapasitas ruangan " + ruangan.getNomorRuangan() + " sudah penuh!");
                     }
 
-                    String sqlRiwayat = "INSERT INTO riwayat_rawat_inap "
-                            + "(id_pasien, id_ruangan, tanggal_masuk, diagnosis, status, jenis_ruangan_snapshot, tarif_per_hari) "
-                            + "VALUES (?, ?, ?, ?, 'Dirawat', ?, ?)";
-                    try (PreparedStatement psRw = c.prepareStatement(sqlRiwayat)) {
-                        psRw.setInt(1, idPasien);
-                        psRw.setInt(2, ruangan.getId());
-                        psRw.setDate(3, Date.valueOf(tanggalMasuk));
-                        psRw.setString(4, "Penanganan Awal " + ruangan.getJenis());
-                        psRw.setString(5, ruangan.getJenis());
-                        psRw.setDouble(6, ruangan.getTarifPerHari());
-                        psRw.executeUpdate();
-                    }
+                    simpanRiwayatMasuk(c, idPasien, ruangan, tanggalMasuk);
 
                     if (terisi + 1 >= ruangan.getKapasitas()) {
-                        try (PreparedStatement psUp = c.prepareStatement("UPDATE ruangan SET status='Terisi' WHERE id=?")) {
-                            psUp.setInt(1, ruangan.getId());
-                            psUp.executeUpdate();
-                        }
+                        ubahStatusRuangan(c, ruangan.getId(), "Terisi");
                     }
                 }
 
@@ -118,56 +70,184 @@ public class PasienController {
         }
     }
 
-    // Mengubah data pasien
-    public boolean ubah(Pasien p) {
-        String sql = "UPDATE pasien SET "
-                   + "nama=?, nik=?, no_hp=?, alamat=?, "
-                   + "jenis_kelamin=?, tanggal_lahir=? "
-                   + "WHERE id=?";
+    // Mengubah data pasien sekaligus memindahkan ruangan pasien
+    public boolean ubahPasienDanRuangan(Pasien p, Ruangan ruanganBaru) {
+        try {
+            return Database.dalamTransaksi(c -> {
+                String sqlPasien = "UPDATE pasien SET nama=?, nik=?, no_hp=?, alamat=?, "
+                        + "jenis_kelamin=?, tanggal_lahir=? WHERE id=?";
+                try (PreparedStatement ps = c.prepareStatement(sqlPasien)) {
+                    isiParameter(ps, p);
+                    ps.setInt(7, p.getId());
+                    ps.executeUpdate();
+                }
 
-        try (Connection c = Database.getConnection();
-             PreparedStatement ps = c.prepareStatement(sql)) {
+                if (ruanganBaru == null) {
+                    return true;
+                }
 
-            isiParameter(ps, p);
-            ps.setInt(7, p.getId());
+                // Cek ruangan pasien yang sedang aktif saat ini
+                Integer idRiwayat = null;
+                Integer idRuanganLama = null;
+                String sqlAktif = "SELECT id, id_ruangan FROM riwayat_rawat_inap "
+                        + "WHERE id_pasien=? AND status='Dirawat' ORDER BY id DESC LIMIT 1";
+                try (PreparedStatement ps = c.prepareStatement(sqlAktif)) {
+                    ps.setInt(1, p.getId());
+                    try (ResultSet rs = ps.executeQuery()) {
+                        if (rs.next()) {
+                            idRiwayat = rs.getInt("id");
+                            idRuanganLama = rs.getInt("id_ruangan");
+                        }
+                    }
+                }
 
-            return ps.executeUpdate() > 0;
+                // Jika ruangannya masih sama, tidak perlu pindah ruangan
+                if (idRuanganLama != null && idRuanganLama == ruanganBaru.getId()) {
+                    return true;
+                }
 
+                int terisiBaru = hitungTerisi(c, ruanganBaru.getId());
+                if (terisiBaru >= ruanganBaru.getKapasitas()) {
+                    throw new IllegalStateException("Kapasitas ruangan " + ruanganBaru.getNomorRuangan() + " sudah penuh!");
+                }
+
+                if (idRiwayat != null) {
+                    String sqlPindah = "UPDATE riwayat_rawat_inap SET id_ruangan=?, "
+                            + "jenis_ruangan_snapshot=?, tarif_per_hari=? WHERE id=?";
+                    try (PreparedStatement ps = c.prepareStatement(sqlPindah)) {
+                        ps.setInt(1, ruanganBaru.getId());
+                        ps.setString(2, ruanganBaru.getJenis());
+                        ps.setDouble(3, ruanganBaru.getTarifPerHari());
+                        ps.setInt(4, idRiwayat);
+                        ps.executeUpdate();
+                    }
+                    // Ruangan lama berkurang 1 pasien, jadi statusnya kembali Kosong jika sebelumnya Terisi
+                    try (PreparedStatement ps = c.prepareStatement(
+                            "UPDATE ruangan SET status='Kosong' WHERE id=? AND status='Terisi'")) {
+                        ps.setInt(1, idRuanganLama);
+                        ps.executeUpdate();
+                    }
+                } else {
+                    simpanRiwayatMasuk(c, p.getId(), ruanganBaru, LocalDate.now());
+                }
+
+                if (terisiBaru + 1 >= ruanganBaru.getKapasitas()) {
+                    ubahStatusRuangan(c, ruanganBaru.getId(), "Terisi");
+                }
+                return true;
+            });
         } catch (SQLException e) {
             if (e.getErrorCode() == 1062) {
-                throw new IllegalStateException(
-                    "NIK " + p.getNik() + " sudah dipakai pasien lain.", e
-                );
+                throw new IllegalStateException("NIK " + p.getNik() + " sudah dipakai pasien lain.", e);
             }
-
-            throw new RuntimeException(
-                "Gagal mengubah pasien: " + e.getMessage(), e
-            );
+            throw new RuntimeException("Gagal mengubah pasien: " + e.getMessage(), e);
         }
     }
 
-    // Menghapus data pasien
-    public boolean hapus(int id) {
-        String sql = "DELETE FROM pasien WHERE id=?";
+    private int hitungTerisi(Connection c, int idRuangan) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM riwayat_rawat_inap WHERE id_ruangan=? AND status='Dirawat'";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idRuangan);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        }
+    }
+
+    private void simpanRiwayatMasuk(Connection c, int idPasien, Ruangan r, LocalDate tglMasuk) throws SQLException {
+        String sql = "INSERT INTO riwayat_rawat_inap "
+                + "(id_pasien, id_ruangan, tanggal_masuk, diagnosis, status, jenis_ruangan_snapshot, tarif_per_hari) "
+                + "VALUES (?, ?, ?, ?, 'Dirawat', ?, ?)";
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, idPasien);
+            ps.setInt(2, r.getId());
+            ps.setDate(3, Date.valueOf(tglMasuk));
+            ps.setString(4, "Penanganan Awal " + r.getJenis());
+            ps.setString(5, r.getJenis());
+            ps.setDouble(6, r.getTarifPerHari());
+            ps.executeUpdate();
+        }
+    }
+
+    private void ubahStatusRuangan(Connection c, int idRuangan, String status) throws SQLException {
+        try (PreparedStatement ps = c.prepareStatement("UPDATE ruangan SET status=? WHERE id=?")) {
+            ps.setString(1, status);
+            ps.setInt(2, idRuangan);
+            ps.executeUpdate();
+        }
+    }
+
+    // Menghitung rincian tagihan kamar pasien sebelum dipulangkan / dihapus
+    public String getRincianTagihan(int id) {
+        String sql = "SELECT p.nama, rm.nomor_ruangan, rm.jenis, rw.tanggal_masuk, rw.tarif_per_hari "
+                + "FROM pasien p "
+                + "LEFT JOIN riwayat_rawat_inap rw ON rw.id_pasien = p.id "
+                + "LEFT JOIN ruangan rm ON rw.id_ruangan = rm.id "
+                + "WHERE p.id=? ORDER BY rw.id DESC LIMIT 1";
 
         try (Connection c = Database.getConnection();
              PreparedStatement ps = c.prepareStatement(sql)) {
-
             ps.setInt(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    String nama = rs.getString("nama");
+                    String nomorRuangan = rs.getString("nomor_ruangan");
 
-            return ps.executeUpdate() > 0;
+                    if (nomorRuangan == null) {
+                        return "Nama Pasien : " + nama
+                                + "\n(Pasien ini tidak memiliki tagihan ruangan)";
+                    }
 
-        } catch (SQLException e) {
-            if (e.getErrorCode() == 1451) {
-                throw new IllegalStateException(
-                    "Pasien tidak dapat dihapus karena sudah memiliki "
-                    + "riwayat rawat inap.", e
-                );
+                    String ruangan = nomorRuangan + " (" + rs.getString("jenis") + ")";
+                    LocalDate tglMasuk = rs.getDate("tanggal_masuk").toLocalDate();
+                    LocalDate tglKeluar = LocalDate.now();
+                    double tarif = rs.getDouble("tarif_per_hari");
+
+                    long jumlahHari = Math.max(1, ChronoUnit.DAYS.between(tglMasuk, tglKeluar));
+                    double totalBiaya = tarif * jumlahHari;
+
+                    return "=== Rincian Tagihan Kamar ==="
+                            + "\nNama Pasien : " + nama
+                            + "\nRuangan : " + ruangan
+                            + "\nTanggal Masuk : " + Tampilan.tanggal(tglMasuk)
+                            + "\nTanggal Keluar : " + Tampilan.tanggal(tglKeluar)
+                            + "\nJumlah Hari : " + jumlahHari + " hari"
+                            + "\nBiaya / Hari : " + Tampilan.rupiah(tarif)
+                            + "\nTotal Tagihan : " + Tampilan.rupiah(totalBiaya);
+                }
             }
+        } catch (SQLException e) {
+            throw new RuntimeException("Gagal menghitung tagihan: " + e.getMessage(), e);
+        }
+        return "Data pasien tidak ditemukan.";
+    }
 
-            throw new RuntimeException(
-                "Gagal menghapus pasien: " + e.getMessage(), e
-            );
+    // Menghapus data pasien beserta riwayatnya setelah pembayaran dikonfirmasi
+    public boolean hapus(int id) {
+        try {
+            return Database.dalamTransaksi(c -> {
+                // 1. Kembalikan status ruangan ke Kosong jika pasien sedang dirawat di ruangan yang penuh
+                String sqlRuangan = "UPDATE ruangan SET status='Kosong' WHERE status='Terisi' AND id IN "
+                        + "(SELECT id_ruangan FROM riwayat_rawat_inap WHERE id_pasien=? AND status='Dirawat')";
+                try (PreparedStatement ps = c.prepareStatement(sqlRuangan)) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
+
+                // 2. Hapus riwayat rawat inap milik pasien ini
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM riwayat_rawat_inap WHERE id_pasien=?")) {
+                    ps.setInt(1, id);
+                    ps.executeUpdate();
+                }
+
+                // 3. Hapus data pasien
+                try (PreparedStatement ps = c.prepareStatement("DELETE FROM pasien WHERE id=?")) {
+                    ps.setInt(1, id);
+                    return ps.executeUpdate() > 0;
+                }
+            });
+        } catch (SQLException e) {
+            throw new RuntimeException("Gagal menghapus pasien: " + e.getMessage(), e);
         }
     }
 

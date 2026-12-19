@@ -1,8 +1,6 @@
 package app;
 
 import java.sql.Connection;
-import java.sql.SQLException;
-import java.sql.Statement;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import util.Database;
@@ -26,8 +24,6 @@ public class Main {
                 if (koneksi == null || !koneksi.isValid(3)) {
                     throw new Exception("Koneksi database tidak valid!");
                 }
-
-                perbaruiDatabaseIGD(koneksi);
             }
 
             // Jika koneksi berhasil, buka Dashboard
@@ -65,20 +61,6 @@ public class Main {
 
         } catch (Exception e) {
             System.out.println("Gagal mengatur tampilan: " + e.getMessage());
-        }
-    }
-
-    private static void perbaruiDatabaseIGD(Connection koneksi) throws SQLException {
-        try (Statement st = koneksi.createStatement()) {
-            try {
-                st.executeUpdate("ALTER TABLE ruangan ADD COLUMN kapasitas INT NOT NULL DEFAULT 1 AFTER tarif_per_hari");
-            } catch (SQLException ignored) {
-                // Kolom kapasitas sudah ada
-            }
-            st.executeUpdate(
-                "INSERT IGNORE INTO ruangan (nomor_ruangan, jenis, tarif_per_hari, kapasitas, status) "
-                + "VALUES ('IGD-01', 'IGD', 250000, 12, 'Kosong')"
-            );
         }
     }
 }

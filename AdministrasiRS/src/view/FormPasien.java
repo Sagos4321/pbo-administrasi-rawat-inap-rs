@@ -52,7 +52,7 @@ public class FormPasien extends JDialog {
         this.pasien = pasien;
         this.setelahSimpan = setelahSimpan;
 
-        setSize(470, pasien == null ? 490 : 420);
+        setSize(470, pasien == null ? 490 : 455);
         setLocationRelativeTo(induk);
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
@@ -67,7 +67,7 @@ public class FormPasien extends JDialog {
     // Membuat tampilan form
     private void buatForm() {
 
-        JPanel panelForm = new JPanel(new GridLayout(pasien == null ? 8 : 6, 2, 10, 12));
+        JPanel panelForm = new JPanel(new GridLayout(pasien == null ? 8 : 7, 2, 10, 12));
 
         panelForm.setBorder(
                 BorderFactory.createEmptyBorder(20, 20, 10, 20)
@@ -92,13 +92,13 @@ public class FormPasien extends JDialog {
         panelForm.add(txtAlamat);
 
         if (pasien == null) {
-            muatRuanganDefaultIGD();
             panelForm.add(new JLabel("Tanggal Masuk"));
             panelForm.add(spnTanggalMasuk);
-
-            panelForm.add(new JLabel("Ruangan Awal"));
-            panelForm.add(cmbRuangan);
         }
+
+        muatPilihanRuangan();
+        panelForm.add(new JLabel("Ruangan"));
+        panelForm.add(cmbRuangan);
 
         add(panelForm, BorderLayout.CENTER);
 
@@ -116,22 +116,27 @@ public class FormPasien extends JDialog {
         add(panelTombol, BorderLayout.SOUTH);
     }
 
-    // Memuat daftar ruangan kosong dan memilih IGD sebagai default
-    private void muatRuanganDefaultIGD() {
-        List<Ruangan> daftar = ruanganController.getRuanganKosong();
-        Ruangan defaultIgd = null;
+    // Memuat daftar ruangan kosong (atau ruangan pasien saat ini)
+    private void muatPilihanRuangan() {
+        String ruanganSaatIni = pasien != null ? pasien.getRuangan() : null;
+        Ruangan pilihanDefault = null;
 
-        for (Ruangan r : daftar) {
-            if (r.getJumlahTerisi() < r.getKapasitas()) {
+        for (Ruangan r : ruanganController.getAll()) {
+            boolean sedangDitempati = r.getNomorRuangan().equalsIgnoreCase(ruanganSaatIni);
+            boolean masihTersedia = r.isKosong() && r.getJumlahTerisi() < r.getKapasitas();
+
+            if (masihTersedia || sedangDitempati) {
                 cmbRuangan.addItem(r);
-                if (defaultIgd == null && "IGD".equalsIgnoreCase(r.getJenis())) {
-                    defaultIgd = r;
+                if (sedangDitempati) {
+                    pilihanDefault = r;
+                } else if (pilihanDefault == null && "IGD".equalsIgnoreCase(r.getJenis())) {
+                    pilihanDefault = r;
                 }
             }
         }
 
-        if (defaultIgd != null) {
-            cmbRuangan.setSelectedItem(defaultIgd);
+        if (pilihanDefault != null) {
+            cmbRuangan.setSelectedItem(pilihanDefault);
         }
     }
 
@@ -241,12 +246,13 @@ public class FormPasien extends JDialog {
 
             boolean berhasil;
 
+            Ruangan ruanganDipilih = (Ruangan) cmbRuangan.getSelectedItem();
+
             if (pasien == null) {
-                Ruangan ruanganDipilih = (Ruangan) cmbRuangan.getSelectedItem();
                 LocalDate tanggalMasuk = Tampilan.ambilTanggal(spnTanggalMasuk);
                 berhasil = controller.tambahPasienMasuk(p, ruanganDipilih, tanggalMasuk);
             } else {
-                berhasil = controller.ubah(p);
+                berhasil = controller.ubahPasienDanRuangan(p, ruanganDipilih);
             }
 
             if (berhasil) {

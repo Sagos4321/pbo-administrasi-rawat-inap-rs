@@ -31,11 +31,7 @@ public class JamThread implements Runnable {
             }
         }
     }
-
-    public void berhenti() {
-        berjalan = false;
-    }
-
+    
     // Membuat dan menjalankan thread sebagai daemon agar tidak menahan aplikasi saat ditutup
     public static JamThread mulai(JLabel label) {
         JamThread jam = new JamThread(label);
