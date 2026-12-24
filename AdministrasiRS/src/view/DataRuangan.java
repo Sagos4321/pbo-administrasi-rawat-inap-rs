@@ -4,11 +4,11 @@ import controller.RuanganController;
 import model.Ruangan;
 import util.Tampilan;
 
-import javax.swing.*;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.table.TableCellRenderer;
-import java.awt.*;
+import javax.swing.*;                             // semua class langsung di paket Swing (JPanel, JTable, JScrollPane, JButton, dll.)
+import javax.swing.table.DefaultTableCellRenderer; // pengatur tampilan sel tabel siap pakai (rata teks, warna baris, dll.)
+import javax.swing.table.DefaultTableModel;       // pengelola struktur data tabel (nama kolom, tambah/hapus baris)
+import javax.swing.table.TableCellRenderer;       // interface kontrak untuk kustomisasi tampilan sel (mis. render tombol/badge)
+import java.awt.*;                                // semua class langsung di paket AWT (BorderLayout, Color, Font, Component, dll.)
 import java.util.List;
 
 public class DataRuangan extends JPanel {

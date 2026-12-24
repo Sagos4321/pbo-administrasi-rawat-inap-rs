@@ -5,18 +5,18 @@ import controller.DashboardController;
 import model.Ringkasan;
 import thread.JamThread;
 
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
+import java.awt.BorderLayout; // ngatur tata letak 5 area (atas, bawah, kiri, kanan, tengah)
+import java.awt.Color;        // ngatur warna (teks, background)
+import java.awt.Dimension;    // nyimpan pasangan ukuran lebar & tinggi (dalam piksel)
+import java.awt.Font;         // ngatur jenis, gaya (bold/italic), dan ukuran huruf
+import java.awt.GridLayout;   // ngatur tata letak bentuk kisi/tabel (baris x kolom) sama besar
 
-import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.SwingConstants;
+import javax.swing.BorderFactory;  // bikin garis pinggir (border) atau jarak padding pada komponen/panel
+import javax.swing.JButton;        // tombol yang bisa diklik (berperan sebagai Event Source)
+import javax.swing.JFrame;         // jendela utama aplikasi desktop (top-level container)
+import javax.swing.JLabel;         // nampilin teks/ikon read-only (tidak bisa diedit user)
+import javax.swing.JPanel;         // wadah pengelompok komponen atau kanvas gambar 2D
+import javax.swing.SwingConstants; // kumpulan konstanta perataan/posisi (tengah, kiri, kanan, atas, bawah)
 
 public class Dashboard extends JFrame {
 
@@ -28,50 +28,48 @@ public class Dashboard extends JFrame {
     private final JLabel lblRuanganKosong = new JLabel("0");
     private final JLabel lblRuanganTerisi = new JLabel("0");
     private final JLabel lblDokter = new JLabel("0");
-    private final JLabel lblObat = new JLabel("0");
     private final JLabel lblTanggalWaktu = new JLabel();
 
     private JPanel panelUtama;
 
     public Dashboard() {
 
-        setTitle("Sistem Administrasi Rumah Sakit");
-        setSize(1000, 650);
-        setMinimumSize(new Dimension(850, 550));
-        setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setTitle("Sistem Administrasi Rumah Sakit");            // nama aplikasi di title bar jendela
+        setSize(1000, 650);                                     // ukuran aplikasi (lebar x tinggi) dalam piksel
+        setMinimumSize(new Dimension(850, 550));                // ukuran terkecil minimize window (lebar x tinggi) dalam piksel
+        setLocationRelativeTo(null);                            // posisi jendela di tengah layar monitor ketika aktif
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);         // menutup aplikasi ketika jendela ditutup (X)
 
         setLayout(new BorderLayout());
 
         // Header
-        JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(new Color(31, 78, 121));
+        JPanel header = new JPanel(new BorderLayout());         // panel header
+        header.setBackground(new Color(31, 78, 121));           // warna biru tua
         header.setBorder(
-                BorderFactory.createEmptyBorder(20, 20, 20, 20)
+                BorderFactory.createEmptyBorder(20, 20, 20, 20) // jarak dalam panel (pixel)
         );
 
-        JLabel judul = new JLabel(
+        JLabel judul = new JLabel(//teksnya
                 "SISTEM ADMINISTRASI PELAYANAN RAWAT INAP"
         );
 
         judul.setForeground(Color.WHITE);
         judul.setFont(new Font("Arial", Font.BOLD, 20));
 
-        header.add(judul, BorderLayout.CENTER);
+        header.add(judul, BorderLayout.WEST);                 // menempatkan teks di kiri panel header
 
-        add(header, BorderLayout.NORTH);
+        add(header, BorderLayout.NORTH);                      // menempatkan panel header di atas jendela utama (NORTH)
 
         // Menu navigasi
-        JPanel menu = new JPanel(new GridLayout(0, 1, 5, 10));
+        JPanel menu = new JPanel(new GridLayout(0, 1, 5, 10)); // panel menu navigasi (0 baris, 1 kolom, jarak horizontal 5px, jarak vertikal 10px)
         menu.setBorder(
                 BorderFactory.createEmptyBorder(15, 10, 15, 10)
-        );
+        ); // jarak dalam panel menu, atas kiri bawah kanan
 
         JButton btnBeranda = new JButton("Beranda");
         JButton btnPasien = new JButton("Data Pasien");
         JButton btnRuangan = new JButton("Data Ruangan");
         JButton btnDokter = new JButton("Data Dokter");
-        // JButton btnObat = new JButton("Data Obat");
         JButton btnRiwayat = new JButton("Riwayat Pasien");
         JButton btnKeluar = new JButton("Keluar");
 
@@ -79,7 +77,6 @@ public class Dashboard extends JFrame {
         menu.add(btnPasien);
         menu.add(btnRuangan);
         menu.add(btnDokter);
-        // menu.add(btnObat);
         menu.add(btnRiwayat);
         menu.add(btnKeluar);
 
@@ -105,6 +102,7 @@ public class Dashboard extends JFrame {
 
         btnRiwayat.addActionListener(e -> tampilkanPanel(new RiwayatPasienView()));
 
+        // buat panel keluar jika tombol diklik
         btnKeluar.addActionListener(e -> {
             int pilihan = javax.swing.JOptionPane.showConfirmDialog(
                     this,
@@ -173,11 +171,6 @@ public class Dashboard extends JFrame {
                         new Color(142, 68, 173))
         );
 
-        panelKartu.add(
-                buatKartu("Jenis Obat", lblObat,
-                        new Color(22, 160, 133))
-        );
-
         halaman.add(panelKartu, BorderLayout.CENTER);
 
         // Tombol refresh
@@ -199,11 +192,7 @@ public class Dashboard extends JFrame {
     }
 
     // Membuat kartu informasi
-    private JPanel buatKartu(
-            String nama,
-            JLabel angka,
-            Color warna
-    ) {
+    private JPanel buatKartu(String nama, JLabel angka, Color warna) {
 
         JPanel kartu = new JPanel(new BorderLayout(10, 10));
 
@@ -253,10 +242,6 @@ public class Dashboard extends JFrame {
 
             lblDokter.setText(
                     String.valueOf(data.getTotalDokter())
-            );
-
-            lblObat.setText(
-                    String.valueOf(data.getTotalObat())
             );
 
         } catch (Exception e) {
